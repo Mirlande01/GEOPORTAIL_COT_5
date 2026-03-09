@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Géoportail — 5ème Arrondissement de Cotonou</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cream: #f5f0e8;
+            --ink: #1a1208;
+            --terracotta: #c4623a;
+            --terracotta-light: #e8866a;
+            --gold: #c9a84c;
+            --olive: #5a6b3a;
+            --sand: #d4c4a0;
+            --dark-bg: #0f0c06;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--cream);
+            overflow-x: hidden;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.2rem 3rem;
+            background: rgba(15, 12, 6, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(201, 168, 76, 0.2);
+        }
+
+        .nav-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 0.05em;
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--sand);
+            font-size: 0.85rem;
+            font-weight: 400;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover { color: var(--gold); }
+
+        /* ── HERO ── */
+        .hero {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-left {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8rem 4rem 4rem 6rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 2rem;
+        }
+
+        .hero-tag::before {
+            content: '';
+            display: block;
+            width: 2rem;
+            height: 1px;
+            background: var(--gold);
+        }
+
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.8rem, 5vw, 5rem);
+            font-weight: 900;
+            line-height: 1.05;
+            color: var(--cream);
+            margin-bottom: 0.4rem;
+        }
+
+        .hero-title em {
+            font-style: italic;
+            color: var(--terracotta-light);
+        }
+
+        .hero-subtitle {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.2rem, 2.5vw, 2rem);
+            font-weight: 400;
+            color: var(--sand);
+            margin-bottom: 2rem;
+        }
+
+        .hero-desc {
+            font-size: 1rem;
+            line-height: 1.75;
+            color: rgba(212, 196, 160, 0.75);
+            max-width: 460px;
+            margin-bottom: 3rem;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.8rem;
+            background: var(--terracotta);
+            color: #fff;
+            text-decoration: none;
+            padding: 1rem 2rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--gold);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: -1;
+        }
+
+        .btn-primary:hover::after { transform: translateX(0); }
+        .btn-primary:hover { letter-spacing: 0.1em; }
+
+        .btn-primary svg {
+            transition: transform 0.3s;
+        }
+        .btn-primary:hover svg { transform: translateX(4px); }
+
+        .hero-right {
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Decorative map-like grid */
+        .hero-map-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(rgba(196, 98, 58, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(196, 98, 58, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridPulse 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes gridPulse {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        .hero-map-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 60% 50%, rgba(90, 107, 58, 0.25) 0%, transparent 60%),
+                        radial-gradient(ellipse at 20% 80%, rgba(196, 98, 58, 0.2) 0%, transparent 50%);
+        }
+
+        /* Floating stat cards */
+        .stat-card {
+            position: absolute;
+            background: rgba(15, 12, 6, 0.8);
+            border: 1px solid rgba(201, 168, 76, 0.3);
+            backdrop-filter: blur(8px);
+            padding: 1.2rem 1.6rem;
+            min-width: 160px;
+            animation: floatCard 4s ease-in-out infinite;
+        }
+
+        .stat-card:nth-child(1) { top: 20%; left: 15%; animation-delay: 0s; }
+        .stat-card:nth-child(2) { top: 45%; right: 12%; animation-delay: 1.5s; }
+        .stat-card:nth-child(3) { bottom: 22%; left: 25%; animation-delay: 0.8s; }
+
+        @keyframes floatCard {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--sand);
+            margin-top: 0.3rem;
+        }
+
+        /* Animated dot */
+        .dot-pulse {
+            position: absolute;
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: var(--terracotta);
+            top: 38%; left: 52%;
+        }
+
+        .dot-pulse::before, .dot-pulse::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid var(--terracotta);
+            animation: ripple 2s ease-out infinite;
+        }
+
+        .dot-pulse::after { animation-delay: 1s; }
+
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(4); opacity: 0; }
+        }
+
+        /* Diagonal divider */
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0;
+            left: 50%;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, rgba(201, 168, 76, 0.4), transparent);
+        }
+
+        /* ── LAYERS SECTION ── */
+        .section {
+            padding: 6rem 6rem;
+            position: relative;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: flex-end;
+            gap: 3rem;
+            margin-bottom: 3.5rem;
+        }
+
+        .section-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 5rem;
+            font-weight: 900;
+            color: rgba(201, 168, 76, 0.12);
+            line-height: 1;
+            user-select: none;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--cream);
+            margin-bottom: 0.5rem;
+        }
+
+        .section-subtitle {
+            font-size: 0.9rem;
+            color: var(--sand);
+            letter-spacing: 0.05em;
+        }
+
+        /* Layer cards */
+        .layers-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5px;
+            background: rgba(201, 168, 76, 0.15);
+        }
+
+        .layer-card {
+            background: rgba(25, 20, 10, 0.9);
+            padding: 2.5rem 2rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        .layer-card::before {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            height: 3px;
+            width: 0;
+            transition: width 0.4s ease;
+        }
+
+        .layer-card.arrond::before { background: var(--olive); }
+        .layer-card.parcelle::before { background: var(--gold); }
+        .layer-card.routes::before { background: var(--terracotta); }
+        .layer-card.equip::before { background: #4a90d9; }
+
+        .layer-card:hover::before { width: 100%; }
+        .layer-card:hover { background: rgba(35, 28, 14, 0.95); transform: translateY(-2px); }
+
+        .layer-icon {
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+        }
+
+        .arrond .layer-icon { background: rgba(90, 107, 58, 0.2); border: 1px solid rgba(90, 107, 58, 0.5); }
+        .parcelle .layer-icon { background: rgba(201, 168, 76, 0.15); border: 1px solid rgba(201, 168, 76, 0.4); }
+        .routes .layer-icon { background: rgba(196, 98, 58, 0.15); border: 1px solid rgba(196, 98, 58, 0.4); }
+        .equip .layer-icon { background: rgba(74, 144, 217, 0.15); border: 1px solid rgba(74, 144, 217, 0.4); }
+
+        .layer-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--cream);
+            margin-bottom: 0.6rem;
+        }
+
+        .layer-desc {
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: rgba(212, 196, 160, 0.6);
+        }
+
+        /* ── ABOUT SECTION ── */
+        .about-section {
+            padding: 5rem 6rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6rem;
+            align-items: center;
+            border-top: 1px solid rgba(201, 168, 76, 0.1);
+        }
+
+        .about-text h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--cream);
+            margin-bottom: 1.5rem;
+        }
+
+        .about-text p {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            color: rgba(212, 196, 160, 0.7);
+            margin-bottom: 1rem;
+        }
+
+        .about-meta {
+            border-left: 3px solid var(--gold);
+            padding-left: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .about-meta p {
+            color: var(--sand);
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .about-meta strong { color: var(--cream); }
+
+        /* Vertical text decoration */
+        .vert-text {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            font-family: 'Playfair Display', serif;
+            font-size: 5rem;
+            font-weight: 900;
+            color: rgba(201, 168, 76, 0.06);
+            user-select: none;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            border-top: 1px solid rgba(201, 168, 76, 0.15);
+            padding: 2rem 6rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            color: rgba(212, 196, 160, 0.4);
+        }
+
+        footer a {
+            color: var(--gold);
+            text-decoration: none;
+        }
+
+        /* ── ANIMATIONS ── */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        .fade-in:nth-child(1) { animation-delay: 0.2s; }
+        .fade-in:nth-child(2) { animation-delay: 0.4s; }
+        .fade-in:nth-child(3) { animation-delay: 0.6s; }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            .hero { grid-template-columns: 1fr; }
+            .hero-right { height: 300px; }
+            .hero-left { padding: 7rem 2rem 2rem; }
+            .section, .about-section { padding: 4rem 2rem; }
+            .about-section { grid-template-columns: 1fr; }
+            .layers-grid { grid-template-columns: 1fr 1fr; }
+            nav { padding: 1rem 1.5rem; }
+            footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+    <a href="index.html" class="nav-logo">Géoportail · Cotonou 5</a>
+    <ul class="nav-links">
+        <li><a href="index.html">Accueil</a></li>
+        <li><a href="carte.html">Carte</a></li>
+        <li><a href="donnees.html">Données</a></li>
+        <li><a href="methodologie.html">Méthodologie</a></li>
+    </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-left">
+        <span class="hero-tag fade-in">WebSIG · Bénin · 2026</span>
+        <h1 class="hero-title fade-in">
+            5<sup>ème</sup><br>
+            <em>Arrondissement</em><br>
+            de Cotonou
+        </h1>
+        <p class="hero-subtitle fade-in">Géoportail des équipements publics</p>
+        <p class="hero-desc fade-in">
+            Explorez la cartographie interactive des équipements publics, 
+            des parcelles, des axes routiers et des infrastructures de 
+            l'arrondissement 5 de Cotonou.
+        </p>
+        <a href="carte.html" class="btn-primary fade-in">
+            Explorer la carte
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+        </a>
+    </div>
+
+    <div class="hero-right">
+        <div class="hero-map-bg"></div>
+        <div class="hero-map-overlay"></div>
+
+        <!-- Stat cards -->
+        <div class="stat-card">
+            <div class="stat-value">5,24</div>
+            <div class="stat-label">km² de superficie</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">13</div>
+            <div class="stat-label">Équipements publics</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">4</div>
+            <div class="stat-label">Couches cartographiques</div>
+        </div>
+
+        <!-- Pulsing location dot -->
+        <div class="dot-pulse"></div>
+    </div>
+</section>
+
+<!-- LAYERS -->
+<section class="section">
+    <div class="section-header">
+        <span class="section-num">01</span>
+        <div>
+            <h2 class="section-title">Couches cartographiques</h2>
+            <p class="section-subtitle">Données géospatiales disponibles dans le portail</p>
+        </div>
+    </div>
+
+    <div class="layers-grid">
+        <div class="layer-card arrond">
+            <div class="layer-icon">🗺</div>
+            <div class="layer-name">5ème Arrondissement</div>
+            <div class="layer-desc">Délimitation administrative du 5ème arrondissement de Cotonou, surface : 5,24 km².</div>
+        </div>
+        <div class="layer-card parcelle">
+            <div class="layer-icon">📐</div>
+            <div class="layer-name">Parcelles</div>
+            <div class="layer-desc">Découpage parcellaire avec informations sur le type, la superficie et les identifiants cadastraux.</div>
+        </div>
+        <div class="layer-card routes">
+            <div class="layer-icon">🛣</div>
+            <div class="layer-name">Routes</div>
+            <div class="layer-desc">Réseau viaire — voies principales, secondaires et chemins extraits depuis OpenStreetMap.</div>
+        </div>
+        <div class="layer-card equip">
+            <div class="layer-icon">🏫</div>
+            <div class="layer-name">Équipements publics</div>
+            <div class="layer-desc">Écoles, marchés et commissariats de police géolocalisés dans l'arrondissement.</div>
+        </div>
+    </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about-section">
+    <div class="about-text">
+        <h2>À propos du géoportail</h2>
+        <p>
+            Ce géoportail a été développé dans le cadre d'un travail de cartographie 
+            des équipements publics de l'arrondissement 5 de Cotonou, Bénin.
+        </p>
+        <p>
+            Les données géospatiales ont été collectées à partir d'OpenStreetMap et 
+            traitées sous QGIS, puis publiées via l'extension qgis2web en format 
+            OpenLayers pour permettre une consultation interactive en ligne.
+        </p>
+        <div class="about-meta">
+            <p><strong>Auteur :</strong> Mirlande Gnacadja</p>
+            <p><strong>Année :</strong> 2026</p>
+            <p><strong>Technologies :</strong> QGIS · OpenLayers · OpenStreetMap</p>
+        </div>
+    </div>
+    <div class="vert-text">COTONOU</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+    <span>© 2026 Géoportail Arrondissement 5 · Cotonou, Bénin</span>
+    <span>Données : <a href="https://openstreetmap.org">OpenStreetMap</a> · Réalisé avec QGIS</span>
+</footer>
+
+</body>
+</html>

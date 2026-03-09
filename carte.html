@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="description" content="Carte interactive du 5ème arrondissement de Cotonou">
+    <title>GéoCotonou · 5ème Arrondissement</title>
+
+    <!-- Core libs -->
+    <link rel="stylesheet" href="./resources/ol.css">
+    <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+    <link href="resources/photon-geocoder-autocomplete.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+    <link rel="stylesheet" href="./resources/qgis2web.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg:         #f4f6f9;
+            --surface:    #ffffff;
+            --panel:      #ffffff;
+            --border:     #e2e6ed;
+            --border2:    #d0d5df;
+            --accent:     #1a6fc4;
+            --accent2:    #0e9e6e;
+            --accent-bg:  rgba(26,111,196,0.08);
+            --text:       #1a1e2e;
+            --sub:        #3d4560;
+            --muted:      #8890a8;
+            --radius:     10px;
+            --shadow-sm:  0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+            --shadow:     0 2px 8px rgba(0,0,0,0.1), 0 8px 24px rgba(0,0,0,0.07);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body, #map {
+            width: 100%; height: 100%;
+            padding: 0; margin: 0;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        /* ── TOPBAR ──────────────────────────────────────────── */
+        #topbar {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            z-index: 1100;
+            height: 54px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+        .brand-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--accent), #1255a0);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px;
+            box-shadow: 0 2px 6px rgba(26,111,196,0.3);
+        }
+        .brand-name {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+        .brand-sub {
+            font-size: 0.68rem;
+            color: var(--muted);
+            display: block;
+            line-height: 1;
+        }
+
+        .topbar-sep { width: 1px; height: 26px; background: var(--border); margin: 0 4px; }
+
+        nav {
+            display: flex;
+            gap: 2px;
+            flex: 1;
+        }
+        nav a {
+            color: var(--muted);
+            text-decoration: none;
+            padding: 6px 13px;
+            border-radius: 7px;
+            transition: all 0.18s;
+            font-size: 0.83rem;
+            font-weight: 500;
+        }
+        nav a:hover { background: var(--bg); color: var(--text); }
+        nav a.active {
+            background: var(--accent-bg);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .topbar-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        /* ── SEARCH BAR ──────────────────────────────────────── */
+        .search-wrap {
+            position: absolute;
+            top: 66px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 1050;
+            width: min(460px, 88vw);
+        }
+        .search-inner {
+            display: flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 40px;
+            padding: 0 16px;
+            gap: 10px;
+            box-shadow: var(--shadow);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-inner:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(26,111,196,0.12), var(--shadow);
+        }
+        .search-inner i { color: var(--muted); font-size: 0.85rem; }
+        .search-inner input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.86rem;
+            padding: 10px 0;
+        }
+        .search-inner input::placeholder { color: var(--muted); }
+
+        /* ── SIDE PANEL ──────────────────────────────────────── */
+        #sidepanel {
+            position: absolute;
+            top: 116px; left: 12px;
+            bottom: 12px;
+            z-index: 1000;
+            width: 256px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            pointer-events: all;
+            overflow: hidden;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            user-select: none;
+            background: var(--surface);
+            transition: background 0.15s;
+        }
+        .card-header:hover { background: var(--bg); }
+        .card-header i { color: var(--accent); font-size: 0.8rem; width: 14px; text-align: center; }
+        .card-header span {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--sub);
+            flex: 1;
+        }
+        .card-chevron { color: var(--muted); font-size: 0.65rem; transition: transform 0.2s; }
+        .card-header.collapsed .card-chevron { transform: rotate(-90deg); }
+
+        .card-body { padding: 12px 14px; }
+        .card-body.collapsed { display: none; }
+
+        /* Stats tiles */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+        .stat-tile {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .stat-number {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: var(--accent);
+            line-height: 1;
+        }
+        .stat-label {
+            font-size: 0.68rem;
+            color: var(--muted);
+            margin-top: 3px;
+            font-weight: 500;
+        }
+
+        /* Legend items */
+        .legend-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .legend-row:last-child { border-bottom: none; }
+        .legend-swatch {
+            width: 13px; height: 13px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .legend-label { font-size: 0.81rem; flex: 1; color: var(--sub); }
+        .legend-badge {
+            background: var(--accent-bg);
+            color: var(--accent);
+            font-size: 0.67rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 20px;
+        }
+        .legend-section-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--muted);
+            margin: 10px 0 4px;
+        }
+
+        /* Layer toggles */
+        .layer-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .layer-row:last-child { border-bottom: none; }
+        .layer-name { font-size: 0.81rem; flex: 1; color: var(--sub); }
+        .toggle {
+            position: relative;
+            width: 34px; height: 19px;
+            flex-shrink: 0;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider {
+            position: absolute; inset: 0;
+            background: #d0d5df;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            left: 3px; top: 3px;
+            width: 13px; height: 13px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+        .toggle input:checked + .toggle-slider { background: var(--accent); }
+        .toggle input:checked + .toggle-slider::before { transform: translateX(15px); }
+
+        /* ── BOTTOM STATUS ───────────────────────────────────── */
+        #statusbar {
+            position: absolute;
+            bottom: 12px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .status-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 40px;
+            padding: 6px 13px;
+            font-size: 0.75rem;
+            color: var(--muted);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .status-pill i { color: var(--accent); }
+        .status-pill .val { color: var(--sub); font-weight: 600; }
+
+        /* ── COORDINATES OVERLAY ─────────────────────────────── */
+        #coords-display {
+            position: absolute;
+            bottom: 52px; right: 12px;
+            z-index: 1000;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 13px;
+            font-size: 0.74rem;
+            color: var(--muted);
+            box-shadow: var(--shadow-sm);
+            min-width: 196px;
+            pointer-events: none;
+        }
+        #coords-display .coords-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+        #coords-display .coord-line { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+        #coords-display .coord-key { color: var(--muted); }
+        #coords-display .coord-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+        /* ── ZOOM CONTROLS ───────────────────────────────────── */
+        .ol-zoom {
+            top: auto !important;
+            bottom: 12px !important;
+            right: 12px !important;
+            left: auto !important;
+            background: transparent !important;
+        }
+        .ol-zoom .ol-zoom-in,
+        .ol-zoom .ol-zoom-out {
+            background: var(--surface) !important;
+            border: 1px solid var(--border) !important;
+            color: var(--sub) !important;
+            font-size: 1.1rem !important;
+            border-radius: 8px !important;
+            width: 32px !important;
+            height: 32px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            transition: all 0.18s !important;
+            margin: 2px !important;
+            box-shadow: var(--shadow-sm) !important;
+        }
+        .ol-zoom .ol-zoom-in:hover,
+        .ol-zoom .ol-zoom-out:hover {
+            background: var(--accent-bg) !important;
+            border-color: var(--accent) !important;
+            color: var(--accent) !important;
+        }
+
+        /* ── POPUP ───────────────────────────────────────────── */
+        .ol-popup {
+            position: absolute;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            bottom: 18px;
+            left: -130px;
+            min-width: 260px;
+            max-width: 320px;
+            max-height: 380px;
+            overflow-y: auto;
+            animation: popupIn 0.2s ease;
+        }
+        @keyframes popupIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .ol-popup:after {
+            top: 100%; left: 130px;
+            border: solid transparent;
+            border-top-color: var(--surface);
+            border-width: 10px;
+            content: '';
+            height: 0; width: 0;
+            position: absolute;
+        }
+        .ol-popup:before {
+            top: 100%; left: 129px;
+            border: solid transparent;
+            border-top-color: var(--border2);
+            border-width: 11px;
+            content: '';
+            height: 0; width: 0;
+            position: absolute;
+        }
+
+        .ol-popup-closer {
+            text-decoration: none;
+            position: absolute;
+            top: 10px; right: 12px;
+            font-size: 0.78rem;
+            color: var(--muted);
+            transition: color 0.2s;
+            z-index: 2;
+        }
+        .ol-popup-closer:hover { color: #d63b3b; }
+
+        #popup-content { padding: 14px 18px 13px; }
+
+        .popup-tag {
+            display: inline-block;
+            background: var(--accent-bg);
+            color: var(--accent);
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 7px;
+        }
+        .popup-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.78rem;
+        }
+        .popup-row:last-child { border-bottom: none; }
+        .popup-key { color: var(--muted); }
+        .popup-val { color: var(--sub); font-weight: 600; text-align: right; max-width: 160px; }
+
+        /* ── BASEMAP SWITCHER ────────────────────────────────── */
+        #basemap-switch {
+            position: absolute;
+            top: 116px; right: 12px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .bm-btn {
+            width: 40px; height: 40px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            font-size: 1.05rem;
+            transition: all 0.18s;
+            box-shadow: var(--shadow-sm);
+        }
+        .bm-btn:hover {
+            border-color: var(--accent);
+            background: var(--accent-bg);
+            transform: translateX(-2px);
+        }
+        .bm-btn.active {
+            border-color: var(--accent);
+            background: var(--accent-bg);
+            box-shadow: 0 0 0 2px rgba(26,111,196,0.15);
+        }
+
+        /* ── TITLE PILL ──────────────────────────────────────── */
+        #map-title {
+            position: absolute;
+            top: 66px; left: 12px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        #map-title h1 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.45rem;
+            margin: 0;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
+            line-height: 1.1;
+        }
+        #map-title h1 span { color: #7dd3fc; }
+        #map-title p {
+            margin: 4px 0 0;
+            font-size: 0.76rem;
+            color: rgba(255,255,255,0.75);
+            text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+
+        /* ── ICON BUTTONS ──────────────────────────────────────── */
+        .icon-btn {
+            width: 34px; height: 34px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 0.82rem;
+            transition: all 0.18s;
+        }
+        .icon-btn:hover {
+            background: var(--accent-bg);
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* ── PROGRESS LOADER ─────────────────────────────────── */
+        #loader {
+            position: absolute;
+            top: 54px; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            z-index: 2000;
+            transform-origin: left;
+            animation: loadBar 1.5s ease-in-out infinite;
+        }
+        @keyframes loadBar {
+            0%   { transform: scaleX(0); opacity: 1; }
+            70%  { transform: scaleX(0.85); opacity: 1; }
+            100% { transform: scaleX(1); opacity: 0; }
+        }
+        #loader.done { display: none; }
+
+        /* ── OL ATTRIBUTION ──────────────────────────────────── */
+        .ol-attribution {
+            background: rgba(255,255,255,0.85) !important;
+            color: var(--muted) !important;
+            font-size: 0.62rem !important;
+            border-radius: 6px !important;
+            border: 1px solid var(--border) !important;
+        }
+        .ol-attribution a { color: var(--accent) !important; }
+
+        /* ── SCROLLBAR ───────────────────────────────────────── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+        /* ── RESPONSIVE ──────────────────────────────────────── */
+        @media (max-width: 768px) {
+            #sidepanel { display: none; }
+            #map-title { left: 10px; top: 66px; }
+            #map-title h1 { font-size: 1.1rem; }
+            #basemap-switch { top: auto; bottom: 100px; }
+            #coords-display { display: none; }
+            .search-wrap { top: 60px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loader bar -->
+    <div id="loader"></div>
+
+    <!-- Top navigation bar -->
+    <div id="topbar">
+        <a href="index.html" class="brand">
+            <div class="brand-icon">🗺️</div>
+            <div>
+                <div class="brand-name">GéoCotonou</div>
+                <span class="brand-sub">SIG Urbain</span>
+            </div>
+        </a>
+        <div class="topbar-sep"></div>
+        <nav>
+            <a href="index.html">Accueil</a>
+            <a href="carte.html" class="active">Carte</a>
+            <a href="donnees.html">Données</a>
+            <a href="methodologie.html">Méthodologie</a>
+        </nav>
+        <div class="topbar-actions">
+            <div class="icon-btn" title="Plein écran" id="btn-fullscreen"><i class="fas fa-expand"></i></div>
+            <div class="icon-btn" title="Exporter" id="btn-export"><i class="fas fa-download"></i></div>
+        </div>
+    </div>
+
+    <!-- Search -->
+    <div class="search-wrap">
+        <div class="search-inner">
+            <i class="fas fa-search"></i>
+            <input type="text" id="map-search" placeholder="Rechercher un lieu dans Cotonou…">
+            <i class="fas fa-crosshairs" id="gps-btn" style="cursor:pointer; transition:color 0.2s" title="Ma position"></i>
+        </div>
+    </div>
+
+    <!-- Title overlay -->
+    <div id="map-title">
+        <h1>5<sup>ème</sup> <span>Arrondissement</span></h1>
+        <p>Parcelles · Équipements · Réseaux routiers</p>
+    </div>
+
+    <!-- Side panel -->
+    <div id="sidepanel">
+
+        <!-- Stats card -->
+        <div class="card" id="card-stats">
+            <div class="card-header" onclick="toggleCard(this)">
+                <i class="fas fa-chart-bar"></i>
+                <span>Statistiques</span>
+                <i class="fas fa-chevron-down card-chevron"></i>
+            </div>
+            <div class="card-body">
+                <div class="stat-grid" id="stat-grid">
+                    <div class="stat-tile"><div class="stat-number" id="s-parcelles">—</div><div class="stat-label">Parcelles</div></div>
+                    <div class="stat-tile"><div class="stat-number" id="s-routes">—</div><div class="stat-label">Routes</div></div>
+                    <div class="stat-tile"><div class="stat-number" id="s-equip">—</div><div class="stat-label">Équipements</div></div>
+                    <div class="stat-tile"><div class="stat-number" id="s-total">—</div><div class="stat-label">Total objets</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend card -->
+        <div class="card" id="card-legend">
+            <div class="card-header" onclick="toggleCard(this)">
+                <i class="fas fa-palette"></i>
+                <span>Légende</span>
+                <i class="fas fa-chevron-down card-chevron"></i>
+            </div>
+            <div class="card-body" id="legend-content">
+                <div style="color:var(--muted);font-size:0.78rem;text-align:center;padding:8px 0;">Chargement…</div>
+            </div>
+        </div>
+
+        <!-- Layer control card -->
+        <div class="card" id="card-layers">
+            <div class="card-header" onclick="toggleCard(this)">
+                <i class="fas fa-layer-group"></i>
+                <span>Couches</span>
+                <i class="fas fa-chevron-down card-chevron"></i>
+            </div>
+            <div class="card-body">
+                <div class="layer-row">
+                    <span class="layer-name">5ème Arrondissement</span>
+                    <label class="toggle"><input type="checkbox" checked onchange="toggleLayer('lyr_5mearrondissement_1', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="layer-row">
+                    <span class="layer-name">Parcelles</span>
+                    <label class="toggle"><input type="checkbox" checked onchange="toggleLayer('lyr_PARCELLE_2', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="layer-row">
+                    <span class="layer-name">Routes</span>
+                    <label class="toggle"><input type="checkbox" checked onchange="toggleLayer('lyr_Routes_3', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="layer-row">
+                    <span class="layer-name">Équipements publics</span>
+                    <label class="toggle"><input type="checkbox" checked onchange="toggleLayer('lyr_Equipementspublics_4', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Basemap switcher -->
+    <div id="basemap-switch">
+        <div class="bm-btn active" id="bm-osm" title="OpenStreetMap" onclick="switchBasemap('osm')">🗺</div>
+        <div class="bm-btn" id="bm-sat" title="Satellite" onclick="switchBasemap('sat')">🛰</div>
+        <div class="bm-btn" id="bm-topo" title="Topographique" onclick="switchBasemap('topo')">⛰</div>
+    </div>
+
+    <!-- Map container -->
+    <div id="map">
+        <div id="popup" class="ol-popup">
+            <a href="#" id="popup-closer" class="ol-popup-closer">✕</a>
+            <div id="popup-content"></div>
+        </div>
+    </div>
+
+    <!-- Coordinates display -->
+    <div id="coords-display">
+        <div class="coords-title">📍 Coordonnées</div>
+        <div class="coord-line">
+            <span class="coord-key">Longitude</span>
+            <span class="coord-val" id="coord-lon">—</span>
+        </div>
+        <div class="coord-line">
+            <span class="coord-key">Latitude</span>
+            <span class="coord-val" id="coord-lat">—</span>
+        </div>
+        <div class="coord-line" style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border)">
+            <span class="coord-key">Zoom</span>
+            <span class="coord-val" id="coord-zoom">—</span>
+        </div>
+    </div>
+
+    <!-- Status bar -->
+    <div id="statusbar">
+        <div class="status-pill">
+            <i class="fas fa-database"></i>
+            <span id="total-features">Chargement…</span>
+        </div>
+        <div class="status-pill">
+            <i class="fas fa-ruler-horizontal"></i>
+            <span class="val" id="scale-val">1:50 000</span>
+        </div>
+        <div class="status-pill" id="crs-pill">
+            <i class="fas fa-globe-africa"></i>
+            <span class="val">WGS 84</span>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="resources/qgis2web_expressions.js"></script>
+    <script src="resources/proj4.js"></script>
+    <script>proj4.defs('EPSG:32631','+proj=utm +zone=31 +datum=WGS84 +units=m +no_defs');</script>
+    <script src="./resources/functions.js"></script>
+    <script src="./resources/ol.js"></script>
+    <script src="./resources/ol-layerswitcher.js"></script>
+    <script src="resources/photon-geocoder-autocomplete.min.js"></script>
+
+    <!-- Données géographiques -->
+    <script src="layers/5mearrondissement_1.js"></script>
+    <script src="layers/PARCELLE_2.js"></script>
+    <script src="layers/Routes_3.js"></script>
+    <script src="layers/Equipementspublics_4.js"></script>
+    <script src="styles/5mearrondissement_1_style.js"></script>
+    <script src="styles/PARCELLE_2_style.js"></script>
+    <script src="styles/Routes_3_style.js"></script>
+    <script src="styles/Equipementspublics_4_style.js"></script>
+    <script src="./layers/layers.js" type="text/javascript"></script>
+    <script src="./resources/Autolinker.min.js"></script>
+    <script src="./resources/qgis2web.js"></script>
+
+    <script>
+    // ═══════════════════════════════════════════════════════════════
+    // UTILITAIRES DE LECTURE DE STYLE OL
+    // Extrait la couleur réelle appliquée par qgis2web sur chaque couche
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Appelle la styleFunction d'une couche sur sa 1ère feature,
+     * puis extrait fill/stroke/image pour en déduire la couleur principale.
+     */
+    function extractStyleFromLayer(layer) {
+        if (!layer) return null;
+        const src = layer.getSource();
+        if (!src) return null;
+        const features = src.getFeatures();
+        if (!features.length) return null;
+
+        const styleFn = layer.getStyleFunction();
+        if (!styleFn) return null;
+
+        let styles;
+        try {
+            styles = styleFn(features[0], 1);
+        } catch(e) { return null; }
+
+        if (!styles) return null;
+        if (!Array.isArray(styles)) styles = [styles];
+
+        for (const s of styles) {
+            if (!s) continue;
+            // Polygone → fill
+            const fill = s.getFill && s.getFill();
+            if (fill) {
+                const c = fill.getColor();
+                if (c) return { type: 'fill', color: olColorToHex(c), stroke: olColorToHex(s.getStroke && s.getStroke() && s.getStroke().getColor()) };
+            }
+            // Ligne → stroke
+            const stroke = s.getStroke && s.getStroke();
+            if (stroke) {
+                const c = stroke.getColor();
+                if (c) return { type: 'line', color: olColorToHex(c), width: stroke.getWidth() || 2 };
+            }
+            // Point → image (Circle)
+            const img = s.getImage && s.getImage();
+            if (img) {
+                const imgFill = img.getFill && img.getFill();
+                if (imgFill) return { type: 'point', color: olColorToHex(imgFill.getColor()) };
+                // Icon (SVG externe) → on tente de lire la couleur du stroke
+                const imgStroke = img.getStroke && img.getStroke();
+                if (imgStroke) return { type: 'point', color: olColorToHex(imgStroke.getColor()) };
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Extrait la couleur pour une feature particulière (utile pour équipements catégorisés).
+     */
+    function extractStyleFromFeature(layer, feature) {
+        if (!layer || !feature) return null;
+        const styleFn = layer.getStyleFunction();
+        if (!styleFn) return null;
+        let styles;
+        try { styles = styleFn(feature, 1); } catch(e) { return null; }
+        if (!styles) return null;
+        if (!Array.isArray(styles)) styles = [styles];
+        for (const s of styles) {
+            if (!s) continue;
+            const fill = s.getFill && s.getFill();
+            if (fill) { const c = fill.getColor(); if (c) return olColorToHex(c); }
+            const stroke = s.getStroke && s.getStroke();
+            if (stroke) { const c = stroke.getColor(); if (c) return olColorToHex(c); }
+            const img = s.getImage && s.getImage();
+            if (img) {
+                const f = img.getFill && img.getFill();
+                if (f) return olColorToHex(f.getColor());
+                const st = img.getStroke && img.getStroke();
+                if (st) return olColorToHex(st.getColor());
+            }
+        }
+        return null;
+    }
+
+    /** Convertit une couleur OL (array rgba ou string) en hex CSS */
+    function olColorToHex(c) {
+        if (!c) return null;
+        if (typeof c === 'string') {
+            // déjà hex ou rgba(...)
+            if (c.startsWith('#')) return c;
+            const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            if (m) return rgbToHex(+m[1], +m[2], +m[3]);
+            return c;
+        }
+        if (Array.isArray(c) && c.length >= 3) return rgbToHex(c[0], c[1], c[2]);
+        return null;
+    }
+
+    function rgbToHex(r, g, b) {
+        return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    }
+
+    /** Couleur lisible (contraste blanc/noir) */
+    function textColor(hex) {
+        if (!hex) return '#333';
+        const r = parseInt(hex.slice(1,3),16);
+        const g = parseInt(hex.slice(3,5),16);
+        const b = parseInt(hex.slice(5,7),16);
+        return (0.299*r + 0.587*g + 0.114*b) > 128 ? '#1a1e2e' : '#fff';
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // CONSTRUCTION DYNAMIQUE DE LA LÉGENDE
+    // ═══════════════════════════════════════════════════════════════
+
+    function buildLegend() {
+        const container = document.getElementById('legend-content');
+        if (!container) return;
+
+        let html = '';
+
+        // ── 1. Arrondissement ──────────────────────────────────────
+        const lyrArr = window.lyr_5mearrondissement_1;
+        const styleArr = extractStyleFromLayer(lyrArr);
+        const colorArr = (styleArr && styleArr.color) || '#FF6B6B';
+        const strokeArr = (styleArr && styleArr.stroke) || '#c44f4f';
+        const countArr = lyrArr ? lyrArr.getSource().getFeatures().length : '—';
+
+        html += legendRowPolygon('5ème Arrondissement', colorArr, strokeArr, countArr, 'arr');
+
+        // ── 2. Parcelles ───────────────────────────────────────────
+        const lyrParc = window.lyr_PARCELLE_2;
+        const styleParc = extractStyleFromLayer(lyrParc);
+        const colorParc = (styleParc && styleParc.color) || '#4ECDC4';
+        const strokeParc = (styleParc && styleParc.stroke) || '#2c8f88';
+        const countParc = lyrParc ? lyrParc.getSource().getFeatures().length : '—';
+
+        html += legendRowPolygon('Parcelles', colorParc, strokeParc, countParc, 'parcelles');
+
+        // ── 3. Routes ──────────────────────────────────────────────
+        const lyrRt = window.lyr_Routes_3;
+        const styleRt = extractStyleFromLayer(lyrRt);
+        const colorRt = (styleRt && styleRt.color) || '#95A5A6';
+        const widthRt = (styleRt && styleRt.width) || 2;
+        const countRt = lyrRt ? lyrRt.getSource().getFeatures().length : '—';
+
+        html += legendRowLine('Routes', colorRt, widthRt, countRt, 'routes');
+
+        // ── 4. Équipements — catégorisés par amenity ───────────────
+        const lyrEq = window.lyr_Equipementspublics_4;
+        if (lyrEq) {
+            // Regrouper les features par valeur d'amenity
+            const categories = {};
+            lyrEq.getSource().getFeatures().forEach(f => {
+                const amenity = f.get('amenity') || f.get('type') || f.get('categorie') || 'Autre';
+                if (!categories[amenity]) categories[amenity] = { count: 0, feature: f };
+                categories[amenity].count++;
+            });
+
+            if (Object.keys(categories).length > 0) {
+                html += `<div class="legend-section-title">Équipements publics</div>`;
+                for (const [amenity, data] of Object.entries(categories)) {
+                    // Lire la vraie couleur pour cette feature/catégorie
+                    const color = extractStyleFromFeature(lyrEq, data.feature) || '#e67e22';
+                    const label = amenityLabel(amenity);
+                    html += legendRowPoint(label, color, data.count, 'eq-' + amenity);
+                }
+            } else {
+                const countEq = lyrEq.getSource().getFeatures().length;
+                const colorEq = extractStyleFromLayer(lyrEq);
+                html += legendRowPoint('Équipements publics', (colorEq && colorEq.color) || '#e67e22', countEq, 'equip');
+            }
+        }
+
+        container.innerHTML = html;
+
+        // Mettre à jour aussi les badges des stats
+        syncStatBadges();
+    }
+
+    /** Traduit les valeurs amenity OSM en libellés français */
+    function amenityLabel(amenity) {
+        const dict = {
+            school:        'Écoles',
+            university:    'Universités',
+            college:       'Collèges',
+            marketplace:   'Marchés',
+            market:        'Marchés',
+            police:        'Police / Gendarmerie',
+            hospital:      'Hôpitaux',
+            clinic:        'Cliniques',
+            pharmacy:      'Pharmacies',
+            place_of_worship: 'Lieux de culte',
+            church:        'Églises',
+            mosque:        'Mosquées',
+            bank:          'Banques',
+            atm:           'Distributeurs',
+            restaurant:    'Restaurants',
+            fuel:          'Stations-service',
+            bus_station:   'Gares routières',
+            post_office:   'Postes',
+            townhall:      'Mairies',
+            library:       'Bibliothèques',
+            fire_station:  'Pompiers',
+        };
+        return dict[amenity] || (amenity.charAt(0).toUpperCase() + amenity.slice(1).replace(/_/g, ' '));
+    }
+
+    // ── Générateurs de lignes de légende ──────────────────────────
+
+    function legendRowPolygon(label, fill, stroke, count, id) {
+        const border = stroke ? `border: 2px solid ${stroke};` : `border: 1px solid ${shadeColor(fill, -20)};`;
+        return `
+        <div class="legend-row">
+            <div class="legend-swatch" style="background:${fill}; ${border}"></div>
+            <div class="legend-label">${label}</div>
+            <span class="legend-badge" id="lb-${id}">${count}</span>
+        </div>`;
+    }
+
+    function legendRowLine(label, color, width, count, id) {
+        const h = Math.min(Math.max(width * 2, 3), 8);
+        return `
+        <div class="legend-row">
+            <div style="width:22px; height:${h}px; background:${color}; border-radius:${h}px; flex-shrink:0;"></div>
+            <div class="legend-label">${label}</div>
+            <span class="legend-badge" id="lb-${id}">${count}</span>
+        </div>`;
+    }
+
+    function legendRowPoint(label, color, count, id) {
+        return `
+        <div class="legend-row">
+            <div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid ${shadeColor(color,-25)};flex-shrink:0;"></div>
+            <div class="legend-label">${label}</div>
+            <span class="legend-badge" id="lb-${id}">${count}</span>
+        </div>`;
+    }
+
+    /** Assombrit/éclaircit un hex d'un certain % */
+    function shadeColor(hex, pct) {
+        if (!hex || !hex.startsWith('#')) return hex;
+        let r = parseInt(hex.slice(1,3),16);
+        let g = parseInt(hex.slice(3,5),16);
+        let b = parseInt(hex.slice(5,7),16);
+        r = Math.max(0, Math.min(255, r + Math.round(pct * 2.55)));
+        g = Math.max(0, Math.min(255, g + Math.round(pct * 2.55)));
+        b = Math.max(0, Math.min(255, b + Math.round(pct * 2.55)));
+        return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // SYNCHRONISATION STATS ↔ LÉGENDE
+    // ═══════════════════════════════════════════════════════════════
+
+    function syncStatBadges() {
+        const lyrParc = window.lyr_PARCELLE_2;
+        const lyrRt   = window.lyr_Routes_3;
+        const lyrEq   = window.lyr_Equipementspublics_4;
+
+        const nParc = lyrParc ? lyrParc.getSource().getFeatures().length : 0;
+        const nRt   = lyrRt   ? lyrRt.getSource().getFeatures().length   : 0;
+        const nEq   = lyrEq   ? lyrEq.getSource().getFeatures().length   : 0;
+        const total = nParc + nRt + nEq;
+
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v.toLocaleString('fr-FR'); };
+
+        set('s-parcelles', nParc);
+        set('s-routes',    nRt);
+        set('s-equip',     nEq);
+        set('s-total',     total);
+
+        const tf = document.getElementById('total-features');
+        if (tf) tf.innerHTML = `<span class="val">${total.toLocaleString('fr-FR')}</span> éléments`;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // CARD TOGGLE
+    // ═══════════════════════════════════════════════════════════════
+    function toggleCard(header) {
+        header.classList.toggle('collapsed');
+        header.nextElementSibling.classList.toggle('collapsed');
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // LAYER VISIBILITY
+    // ═══════════════════════════════════════════════════════════════
+    function toggleLayer(name, visible) {
+        if (window[name]) window[name].setVisible(visible);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // BASEMAP SWITCH
+    // ═══════════════════════════════════════════════════════════════
+    let basemapLayer = null;
+    function switchBasemap(type) {
+        document.querySelectorAll('.bm-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('bm-' + type).classList.add('active');
+        if (!window.map) return;
+        const sources = {
+            osm:  new ol.source.OSM(),
+            sat:  new ol.source.XYZ({ url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attributions: 'Esri' }),
+            topo: new ol.source.XYZ({ url: 'https://{a-c}.tile.opentopomap.org/{z}/{x}/{y}.png', attributions: '© OpenTopoMap' })
+        };
+        if (!basemapLayer) basemapLayer = window.map.getLayers().item(0);
+        if (basemapLayer) basemapLayer.setSource(sources[type]);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // COORDINATES TRACKING
+    // ═══════════════════════════════════════════════════════════════
+    function initCoords() {
+        if (!window.map) return;
+        const lonEl   = document.getElementById('coord-lon');
+        const latEl   = document.getElementById('coord-lat');
+        const zoomEl  = document.getElementById('coord-zoom');
+        const scaleEl = document.getElementById('scale-val');
+
+        window.map.on('pointermove', function(evt) {
+            const coords = ol.proj.toLonLat(evt.coordinate);
+            if (lonEl) lonEl.textContent = coords[0].toFixed(5) + '°';
+            if (latEl) latEl.textContent = coords[1].toFixed(5) + '°';
+        });
+
+        window.map.on('moveend', function() {
+            const z = window.map.getView().getZoom();
+            if (zoomEl) zoomEl.textContent = Math.round(z * 10) / 10;
+            const res = window.map.getView().getResolution();
+            const scale = Math.round(res * 3571);
+            if (scaleEl) scaleEl.textContent = '1:' + scale.toLocaleString('fr-FR');
+        });
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // FULLSCREEN + GPS + GEOCODER
+    // ═══════════════════════════════════════════════════════════════
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+    });
+
+    document.getElementById('gps-btn').addEventListener('click', () => {
+        if (!navigator.geolocation || !window.map) return;
+        navigator.geolocation.getCurrentPosition(pos => {
+            const coord = ol.proj.fromLonLat([pos.coords.longitude, pos.coords.latitude]);
+            window.map.getView().animate({ center: coord, zoom: 16, duration: 600 });
+        });
+    });
+
+    const searchInput = document.getElementById('map-search');
+    searchInput.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const q = searchInput.value.trim();
+        if (!q || !window.map) return;
+        fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q + ' Cotonou')}&format=json&limit=1`)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.length) return;
+                window.map.getView().animate({ center: ol.proj.fromLonLat([+data[0].lon, +data[0].lat]), zoom: 17, duration: 700 });
+            })
+            .catch(() => {});
+    });
+
+    // ═══════════════════════════════════════════════════════════════
+    // INIT — attendre que map + couches soient prêtes
+    // ═══════════════════════════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', function() {
+        const waitMap = setInterval(() => {
+            if (!window.map) return;
+
+            // Vérifier qu'au moins une couche de données est chargée
+            const dataReady = ['lyr_PARCELLE_2','lyr_Routes_3','lyr_Equipementspublics_4']
+                .some(n => window[n] && window[n].getSource().getFeatures().length > 0);
+
+            if (dataReady) {
+                clearInterval(waitMap);
+                buildLegend();         // ← construit la légende depuis les vrais styles OL
+                initCoords();
+                document.getElementById('loader').classList.add('done');
+            }
+        }, 300);
+
+        // Timeout de sécurité : construire la légende même si les couches sont vides
+        setTimeout(() => {
+            clearInterval(waitMap);
+            buildLegend();
+            initCoords();
+            document.getElementById('loader').classList.add('done');
+        }, 4000);
+    });
+    </script>
+</body>
+</html>
